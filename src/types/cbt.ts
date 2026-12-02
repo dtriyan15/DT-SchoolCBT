@@ -200,3 +200,20 @@ export interface SupabaseSyncReport {
   message: string;
 }
 
+export interface GoogleSheetsTabMapping {
+  schoolTab: string;
+  studentsTab: string;
+  questionsTab: string;
+  examsTab: string;
+  recapTab: string;
+}
+
+export interface GoogleSheetsIntegrationConfig {
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  spreadsheetUrl: string;
+  tabs: GoogleSheetsTabMapping;
+  lastSyncedAt: string | null;
+}
+
+

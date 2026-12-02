@@ -3,6 +3,7 @@ import path from 'node:path';
 import type {
   ExamSchedule,
   ExamSession,
+  GoogleSheetsIntegrationConfig,
   Question,
   SanitizedQuestion,
   SchoolProfile,
@@ -16,6 +17,7 @@ export interface PersistentDatabase {
   exams: ExamSchedule[];
   questions: Question[];
   sessions: ExamSession[];
+  googleSheets?: GoogleSheetsIntegrationConfig | null;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), '.data');

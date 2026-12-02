@@ -819,6 +819,73 @@ async function startServer() {
     }
   });
 
+  // Google Sheets Connection Config (Non-secret spreadsheet metadata only; OAuth token stays in client memory)
+  const DEFAULT_SHEETS_CONFIG = {
+    spreadsheetId: '',
+    spreadsheetTitle: '',
+    spreadsheetUrl: '',
+    tabs: {
+      schoolTab: 'Profil_Lembaga',
+      studentsTab: 'Peserta',
+      questionsTab: 'Bank_Soal',
+      examsTab: 'Jadwal_Ujian',
+      recapTab: 'Rekap_Nilai',
+    },
+    lastSyncedAt: null as string | null,
+  };
+
+  app.get('/api/admin/google-sheets/config', requireProctor, (_req, res) => {
+    res.json({
+      config: store.state.googleSheets ?? DEFAULT_SHEETS_CONFIG,
+    });
+  });
+
+  app.put('/api/admin/google-sheets/config', requireProctor, (req, res) => {
+    const b = req.body ?? {};
+    const spreadsheetId = typeof b.spreadsheetId === 'string' ? b.spreadsheetId.trim() : '';
+    if (!spreadsheetId || !/^[a-zA-Z0-9_-]{10,120}$/.test(spreadsheetId)) {
+      res.status(400).json({ error: 'Spreadsheet ID Google Sheet tidak valid.' });
+      return;
+    }
+    const rawUrl = typeof b.spreadsheetUrl === 'string' ? b.spreadsheetUrl.trim() : '';
+    const safeUrl =
+      rawUrl && /^https:\/\/docs\.google\.com\/spreadsheets\//i.test(rawUrl)
+        ? rawUrl
+        : `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`;
+
+    const tabsInput = (b.tabs && typeof b.tabs === 'object' ? b.tabs : {}) as Record<string, unknown>;
+    const cleanTab = (val: unknown, fallback: string) =>
+      typeof val === 'string' && val.trim() ? val.trim().slice(0, 60) : fallback;
+
+    store.state.googleSheets = {
+      spreadsheetId,
+      spreadsheetTitle:
+        typeof b.spreadsheetTitle === 'string' && b.spreadsheetTitle.trim()
+          ? b.spreadsheetTitle.trim().slice(0, 140)
+          : `Spreadsheet (${spreadsheetId.slice(0, 8)}...)`,
+      spreadsheetUrl: safeUrl,
+      tabs: {
+        schoolTab: cleanTab(tabsInput.schoolTab, 'Profil_Lembaga'),
+        studentsTab: cleanTab(tabsInput.studentsTab, 'Peserta'),
+        questionsTab: cleanTab(tabsInput.questionsTab, 'Bank_Soal'),
+        examsTab: cleanTab(tabsInput.examsTab, 'Jadwal_Ujian'),
+        recapTab: cleanTab(tabsInput.recapTab, 'Rekap_Nilai'),
+      },
+      lastSyncedAt:
+        typeof b.lastSyncedAt === 'string' && b.lastSyncedAt.trim()
+          ? b.lastSyncedAt.trim()
+          : store.state.googleSheets?.lastSyncedAt ?? null,
+    };
+    store.scheduleSave();
+    res.json({ config: store.state.googleSheets });
+  });
+
+  app.delete('/api/admin/google-sheets/config', requireProctor, (_req, res) => {
+    store.state.googleSheets = null;
+    store.scheduleSave();
+    res.json({ config: DEFAULT_SHEETS_CONFIG });
+  });
+
   // Vite middleware in development or static dist in production
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

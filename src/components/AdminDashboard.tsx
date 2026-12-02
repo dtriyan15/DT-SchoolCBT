@@ -48,6 +48,7 @@ import type {
   Student,
 } from '../types/cbt';
 import { KatexRenderer } from './KatexRenderer';
+import { GoogleSheetsIntegrationPanel } from './GoogleSheetsIntegrationPanel';
 import { QuestionEditorModal } from './QuestionEditorModal';
 import { QuestionImporterModal } from './QuestionImporterModal';
 import { SupabaseIntegrationPanel } from './SupabaseIntegrationPanel';
@@ -64,6 +65,7 @@ type AdminTab =
   | 'exams'
   | 'recap'
   | 'school'
+  | 'sheets'
   | 'architecture';
 
 const QUESTION_TYPE_NAME: Record<Question['type'], string> = {
@@ -700,6 +702,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'exams', label: 'Jadwal & Token', icon: <CalendarClock className="h-4 w-4" /> },
     { id: 'recap', label: 'Rekap Nilai & Ekspor', icon: <FileSpreadsheet className="h-4 w-4" /> },
     { id: 'school', label: 'Profil Lembaga', icon: <School className="h-4 w-4" /> },
+    { id: 'sheets', label: 'Koneksi Google Sheet', icon: <FileSpreadsheet className="h-4 w-4" /> },
     { id: 'architecture', label: 'Koneksi & DB Supabase', icon: <Database className="h-4 w-4" /> },
   ];
 
@@ -929,6 +932,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       >
                         <Printer className="h-3.5 w-3.5 text-cyan-400" />
                         Cetak Kartu Peserta
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('sheets')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5" />
+                        Setting Google Sheet
                       </button>
                       <button
                         type="button"
@@ -1921,7 +1932,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </form>
         )}
 
-        {/* TAB 7: SETTING KONEKSI API SUPABASE, PANDUAN & SKEMA SQL */}
+        {/* TAB 7: SETTING KONEKSI & MIGRASI GOOGLE SHEET */}
+        {activeTab === 'sheets' && (
+          <GoogleSheetsIntegrationPanel
+            authFetch={authFetch}
+            onToast={showToast}
+            school={school}
+            students={students}
+            exams={exams}
+            questions={questions}
+            sessions={sessions}
+          />
+        )}
+
+        {/* TAB 8: SETTING KONEKSI API SUPABASE, PANDUAN & SKEMA SQL */}
         {activeTab === 'architecture' && (
           <SupabaseIntegrationPanel authFetch={authFetch} onToast={showToast} />
         )}
